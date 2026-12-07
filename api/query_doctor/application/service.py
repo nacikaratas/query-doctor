@@ -106,7 +106,7 @@ class QueryDoctor:
         if not used:
             verdict = "The planner would not use this index for this query."
         elif improvement >= WORTH_IT_PCT:
-            verdict = f"Worth creating: estimated cost drops {improvement:.0f}%."
+            verdict = f"Worth creating: estimated cost drops {improvement:.1f}%."
         else:
             verdict = f"Used, but the estimated gain is only {improvement:.0f}%: probably not worth the write cost."
         return IndexTrial(

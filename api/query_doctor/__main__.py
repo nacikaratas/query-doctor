@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("workload", help="run the demo queries so pg_stat_statements has data")
     w.add_argument("--scale", type=float, default=1.0)
 
+    sub.add_parser("demo-validate", help="DEMO ONLY: create real indexes to check the advice, then drop them")
+
     sv = sub.add_parser("serve", help="start the HTTP API")
     sv.add_argument("--host", default="0.0.0.0")
     sv.add_argument("--port", type=int, default=8000)
@@ -63,7 +65,11 @@ def main(argv: list[str] | None = None) -> int:
                     demo.workload(conn, args.scale)
         else:
             doctor = build_doctor(settings)
-            if args.command == "queries":
+            if args.command == "demo-validate":
+                from .validate import format_table, validate_advice
+
+                print(format_table(validate_advice(doctor, settings.database_url)))
+            elif args.command == "queries":
                 render_queries(doctor.slow_queries(args.limit, args.order), console)
             elif args.command == "analyze":
                 render_report(

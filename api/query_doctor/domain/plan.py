@@ -84,6 +84,8 @@ class PlanNode:
     def estimate_error(self) -> str | None:
         if self.actual_rows is None or self.loops == 0:
             return None
+        if self.actual_rows == self.plan_rows:
+            return None
         return "under" if self.actual_rows > self.plan_rows else "over"
 
     @property

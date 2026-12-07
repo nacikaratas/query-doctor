@@ -61,12 +61,12 @@ def seed(conn: psycopg.Connection, scale: float = 1.0, log: Callable[[str], None
                   (ARRAY['TR','DE','US','GB','FR','NL','ES','IT','PL','SE'])[1 + g % 10],
                   'City_' || (g % 200), 'State_' || ((g % 200) % 20),
                   timestamptz '2023-01-01' + (g % 1000) * interval '1 day'
-             FROM generate_series(1, {n["customers"]}) g""",
+             FROM generate_series(1::bigint, {n["customers"]}) g""",
     )
     conn.execute(
         f"""INSERT INTO products SELECT g, 'SKU-' || g,
                   (ARRAY['bikes','parts','apparel','tools','nutrition'])[1 + g % 5], 5 + (g % 900)
-             FROM generate_series(1, {n["products"]}) g""",
+             FROM generate_series(1::bigint, {n["products"]}) g""",
     )
     log(f"orders: {n['orders']:,}")
     conn.execute(
@@ -77,13 +77,13 @@ def seed(conn: psycopg.Connection, scale: float = 1.0, log: Callable[[str], None
                   10 + (g * 37) % 49000 / 100.0,
                   timestamptz '2025-01-01' + (g * 6361 % 700) * interval '1 day'
                         + (g % 86400) * interval '1 second'
-             FROM generate_series(1, {n["orders"]}) g""",
+             FROM generate_series(1::bigint, {n["orders"]}) g""",
     )
     log(f"order_items: {n['order_items']:,}")
     conn.execute(
         f"""INSERT INTO order_items
            SELECT g, 1 + (g * 13) % {n["orders"]}, 1 + (g * 31) % {n["products"]}, 1 + g % 5, 5 + (g % 900)
-             FROM generate_series(1, {n["order_items"]}) g""",
+             FROM generate_series(1::bigint, {n["order_items"]}) g""",
     )
     conn.commit()
     conn.autocommit = True
