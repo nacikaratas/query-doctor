@@ -83,6 +83,7 @@ class QueryStatOut(_Out):
     max_time_ms: float
     rows: int
     cache_hit_ratio: float | None
+    analyzable: bool
 
 
 class IndexTrialOut(_Out):

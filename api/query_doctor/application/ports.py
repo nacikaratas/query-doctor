@@ -19,6 +19,11 @@ class QueryStat:
     rows: int
     cache_hit_ratio: float | None  # shared_blks_hit / (hit + read)
 
+    @property
+    def analyzable(self) -> bool:
+        """Only reads can be explained here; writes show up in the ranking but are not executed."""
+        return self.query.lstrip().split(" ", 1)[0].upper() in {"SELECT", "WITH", "TABLE", "VALUES"}
+
 
 @dataclass(frozen=True, slots=True)
 class IndexTrialResult:

@@ -27,7 +27,7 @@ def test_correlated_columns_get_statistics_advice() -> None:
     findings = {f.rule: f for f in analyze_plan(fixture_plan("misestimate"))}
     f = findings["MISESTIMATE"]
     assert f.details["direction"] == "under" and f.details["factor"] >= 10
-    assert f.details["statistics_ddl"] == "CREATE STATISTICS ON city, state FROM customers"
+    assert f.details["statistics_ddl"] == "CREATE STATISTICS (dependencies) ON city, state FROM customers"
     assert "independent" in f.recommendation
 
 

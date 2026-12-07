@@ -109,10 +109,12 @@ def misestimate(plan: Plan, node: PlanNode, cfg: RuleConfig) -> Finding | None:
         "direction": node.estimate_error,
     }
     if node.relation and len(own) >= 2:
-        details["statistics_ddl"] = f"CREATE STATISTICS ON {', '.join(own[:4])} FROM {node.relation}"
+        # `dependencies` only: with the default kinds the MCV list (100 entries) is consulted first and
+        # silently wins whenever there are more distinct value pairs than that.
+        details["statistics_ddl"] = f"CREATE STATISTICS (dependencies) ON {', '.join(own[:4])} FROM {node.relation}"
         recommendation = (
             f"The filter combines {', '.join(own[:4])}; the planner assumes they are independent. "
-            f"Tell it they are related: {details['statistics_ddl']}; then ANALYZE {node.relation}."
+            f"If one column determines the other, tell it: {details['statistics_ddl']}; then ANALYZE {node.relation}."
         )
     elif node.relation:
         recommendation = f"Refresh statistics with ANALYZE {node.relation}, or raise the column's statistics target."

@@ -36,6 +36,7 @@ SELECT s.queryid::text, s.query, s.calls, s.total_exec_time, s.mean_exec_time, s
   FROM pg_stat_statements s
   JOIN pg_database d ON d.oid = s.dbid
  WHERE d.datname = current_database()
+   AND s.toplevel
    AND s.query !~* %s
    AND s.query NOT ILIKE '%%pg_stat_statements%%'
    AND s.query NOT ILIKE '%%hypopg%%'
@@ -134,8 +135,9 @@ class PgDatabase:
             with self._connect() as conn:
                 row = conn.execute(
                     "SELECT query FROM pg_stat_statements s JOIN pg_database d ON d.oid = s.dbid "
-                    "WHERE s.queryid::text = %s AND d.datname = current_database() LIMIT 1",
-                    (queryid,),
+                    "WHERE s.queryid::text = %s AND d.datname = current_database() AND s.toplevel "
+                    "AND s.query !~* %s ORDER BY s.calls DESC LIMIT 1",
+                    (queryid, _NOISE),
                 ).fetchone()
                 conn.rollback()
         except psycopg.Error as error:
