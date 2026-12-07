@@ -1,0 +1,42 @@
+<html><body style="margin:0;background:#0d1117"><pre style="margin:0;padding:18px 22px;color:#e6edf3;font:13px/1.45 Consolas,monospace"><span style="font-style: italic">                                       Slowest statements (pg_stat_statements)                                        </span>
++--------------------------------------------------------------------------------------------------------------------+
+|<span style="font-weight: bold"> queryid              </span>|<span style="font-weight: bold"> calls </span>|<span style="font-weight: bold"> total ms </span>|<span style="font-weight: bold"> mean ms </span>|<span style="font-weight: bold"> max ms </span>|<span style="font-weight: bold"> cache hit </span>|<span style="font-weight: bold"> query                                     </span>|
+|----------------------+-------+----------+---------+--------+-----------+-------------------------------------------|
+| 8562846376368849674  |    40 |  2,972.6 |   74.31 |   79.3 |      6.5% | SELECT product_id, qty, price FROM        |
+|                      |       |          |         |        |           | order_items WHERE order_id = $1           |
+| -4060148300190651738 |     3 |  1,327.7 |  442.56 |  473.4 |    100.0% | SELECT total FROM orders ORDER BY total   |
+|                      |       |          |         |        |           | OFFSET $1 LIMIT $2                        |
+| 7296584602529275282  |    15 |  1,278.3 |   85.22 |   86.0 |    100.0% | SELECT id, customer_id, total, created_at |
+|                      |       |          |         |        |           | FROM orders ORDER BY created_at DESC      |
+|                      |       |          |         |        |           | LIMIT $1                                  |
+| -1597007879086048759 |    60 |  1,268.6 |   21.14 |   53.4 |     98.3% | SELECT id, total, status, created_at FROM |
+|                      |       |          |         |        |           | orders WHERE customer_id = $1             |
+| 1224670903338572544  |     2 |  1,249.2 |  624.59 |  625.9 |     13.6% | SELECT p.category, sum(oi.qty * oi.price) |
+|                      |       |          |         |        |           | FROM order_items oi JOIN products p ON    |
+|                      |       |          |         |        |           | p.id = oi                                 |
++--------------------------------------------------------------------------------------------------------------------+
+
+<span style="font-weight: bold">EXPLAIN ANALYZE: </span><span style="color: #008080; text-decoration-color: #008080; font-weight: bold">22.0</span><span style="font-weight: bold"> ms</span>
+<span style="font-weight: bold">Seq Scan on orders</span>  <span style="color: #bf7f7f; text-decoration-color: #bf7f7f">22.0 ms self (100%)</span><span style="color: #7f7f7f; text-decoration-color: #7f7f7f"> | rows 5 -&gt; 5</span> <span style="color: #800000; text-decoration-color: #800000; font-weight: bold">&lt;- slowest</span>
+
+<span style="color: #800000; text-decoration-color: #800000; font-weight: bold">CRITICAL</span> SEQ_SCAN_FILTER <span style="font-weight: bold">(</span>node <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">0</span><span style="font-weight: bold">)</span>: Missing index on orders
+   Seq Scan on orders read <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">500</span>,<span style="color: #008080; text-decoration-color: #008080; font-weight: bold">000</span> rows and kept <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">5</span> <span style="font-weight: bold">(</span><span style="color: #008080; text-decoration-color: #008080; font-weight: bold">100.00</span>% thrown away by the filter<span style="font-weight: bold">)</span>.
+   <span style="color: #008000; text-decoration-color: #008000">-&gt;</span> Create an index so the filter becomes an index probe: CREATE INDEX ON public.orders <span style="font-weight: bold">(</span>customer_id<span style="font-weight: bold">)</span>.
+
+<span style="font-weight: bold">Index candidates (try them with `try-index`):</span>
+   CREATE INDEX ON public.orders <span style="font-weight: bold">(</span>customer_id<span style="font-weight: bold">)</span>
+
+<span style="font-weight: bold">Explanation</span> <span style="color: #7f7f7f; text-decoration-color: #7f7f7f; font-weight: bold">(</span><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">template</span><span style="color: #7f7f7f; text-decoration-color: #7f7f7f; font-weight: bold">)</span>
+The query ran in <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">22.0</span> ms. <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">100</span>% of that was spent in Seq Scan on orders <span style="font-weight: bold">(</span>node <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">0</span><span style="font-weight: bold">)</span>.
+
+What stands out:
+<span style="color: #008080; text-decoration-color: #008080; font-weight: bold">1</span>. Seq Scan on orders read <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">500</span>,<span style="color: #008080; text-decoration-color: #008080; font-weight: bold">000</span> rows and kept <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">5</span> <span style="font-weight: bold">(</span><span style="color: #008080; text-decoration-color: #008080; font-weight: bold">100.00</span>% thrown away by the filter<span style="font-weight: bold">)</span>.
+
+Do this first: Create an index so the filter becomes an index probe: CREATE INDEX ON public.orders <span style="font-weight: bold">(</span>customer_id<span style="font-weight: bold">)</span>.
+
+<span style="font-weight: bold">CREATE INDEX ON orders (customer_id)</span>  <span style="font-weight: bold">(</span>hypothetical, ~<span style="color: #008080; text-decoration-color: #008080; font-weight: bold">11.1</span> MB<span style="font-weight: bold">)</span>
+  cost before       <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">10</span>,<span style="color: #008080; text-decoration-color: #008080; font-weight: bold">341.00</span>
+  cost after            <span style="color: #008080; text-decoration-color: #008080; font-weight: bold">23.62</span>   <span style="font-weight: bold">(</span><span style="color: #008080; text-decoration-color: #008080; font-weight: bold">99.8</span>% cheaper<span style="font-weight: bold">)</span>
+  plan uses the index: yes
+  <span style="color: #008000; text-decoration-color: #008000">Worth creating: estimated cost drops </span><span style="color: #008000; text-decoration-color: #008000; font-weight: bold">99.8</span><span style="color: #008000; text-decoration-color: #008000">%.</span>
+</pre></body></html>
