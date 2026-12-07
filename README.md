@@ -168,10 +168,11 @@ docs/                   ADRs, database design, EXPLAIN output, screenshots
 
 ## Live demo (free tier)
 
-Not hosted: the point is to run it against *your* database. To publish a demo: create a free **Neon**
-database (it supports `pg_stat_statements`; `hypopg` is not available there, so `try-index` would be
-disabled), run `python -m query_doctor seed --scale 0.2` against it, deploy `api/` on Render or Koyeb
-(`DATABASE_URL`, `CORS_ORIGINS`) and `web/` on Vercel with `NEXT_PUBLIC_API_URL` set to the API URL.
+Not hosted: the point is to run it against *your* database. To publish a demo: pick a free managed
+PostgreSQL (Neon, Supabase, ...) and check that it offers `pg_stat_statements`; extension lists differ, and
+without `hypopg` the console works but "Try with hypopg" is unavailable. Run
+`python -m query_doctor seed --scale 0.2` against it, deploy `api/` on Render or Koyeb (`DATABASE_URL`,
+`CORS_ORIGINS`) and `web/` on Vercel with `NEXT_PUBLIC_API_URL` set to the API URL. Accounts are yours to open.
 
 ## Roadmap
 
