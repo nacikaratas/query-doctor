@@ -1,0 +1,24 @@
+Seq Scan on orders  (cost=0.00..10341.00 rows=5 width=27) (actual time=3.659..22.496 rows=5 loops=1)
+  Filter: (customer_id = 4242)
+  Rows Removed by Filter: 499995
+  Buffers: shared hit=4091
+Planning:
+  Buffers: shared hit=69
+Planning Time: 0.212 ms
+Execution Time: 22.541 ms
+
+-- after CREATE INDEX ON orders (customer_id); ANALYZE orders
+Bitmap Heap Scan on orders  (cost=4.46..24.00 rows=5 width=27) (actual time=0.045..0.080 rows=5 loops=1)
+  Recheck Cond: (customer_id = 4242)
+  Heap Blocks: exact=5
+  Buffers: shared hit=5 read=3
+  I/O Timings: shared read=0.023
+  ->  Bitmap Index Scan on tmp_idx  (cost=0.00..4.46 rows=5 width=0) (actual time=0.032..0.032 rows=5 loops=1)
+        Index Cond: (customer_id = 4242)
+        Buffers: shared read=3
+        I/O Timings: shared read=0.023
+Planning:
+  Buffers: shared hit=85 read=1
+  I/O Timings: shared read=0.026
+Planning Time: 0.342 ms
+Execution Time: 0.157 ms
