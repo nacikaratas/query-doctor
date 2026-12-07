@@ -1,0 +1,56 @@
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shop"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/shop
+      CORS_ORIGINS: http://localhost:3001
+      # template (default, no key) or openai (any OpenAI-compatible endpoint: Gemini, Groq, Ollama)
+      LLM_PROVIDER: ${LLM_PROVIDER:-template}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.0-flash}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+  # docker compose --profile seed run --rm seed   (demo shop schema + workload for pg_stat_statements)
+  seed:
+    profiles: ["seed"]
+    build: ./api
+    command: ["sh", "-c", "python -m query_doctor seed --scale ${SCALE:-0.5} && python -m query_doctor workload --scale ${SCALE:-0.5}"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/shop
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
